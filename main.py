@@ -120,7 +120,17 @@ def draw_custom_hand(frame, landmarks, theme):
 # ============================================================
 #  Camera
 # ============================================================
-cap = cv2.VideoCapture(0)
+# To use a mobile camera, install an app like "IP Webcam" (Android)
+# Enter the URL provided by the app below.
+# Example: MOBILE_CAMERA_URL = "http://192.168.1.10:8080/video"
+# Leave it as None to use your computer's default webcam.
+MOBILE_CAMERA_URL = None
+
+if MOBILE_CAMERA_URL:
+    cap = cv2.VideoCapture(MOBILE_CAMERA_URL)
+else:
+    cap = cv2.VideoCapture(0)
+
 if not cap.isOpened():
     print("ERROR: Cannot open camera")
     exit()
@@ -270,13 +280,14 @@ while True:
             elif handedness == "Left":
                 left_hand = lms
 
+        if show_hand_skeleton:
+            for lms in result.hand_landmarks:
+                draw_custom_hand(frame, lms, portal.get_current_theme())
+
         active_hand = right_hand or left_hand
         if active_hand is not None:
             tip = active_hand[8]
             portal.update(int(tip.x * w), int(tip.y * h))
-
-            if show_hand_skeleton:
-                draw_custom_hand(frame, active_hand, portal.get_current_theme())
 
         if right_hand is not None:
             dist = get_hand_distance(right_hand)
@@ -284,7 +295,7 @@ while True:
                 right_zoom_prev = dist
             else:
                 delta = (dist - right_zoom_prev) * 1400
-                portal.set_radius(portal.radius + int(delta), w)
+                portal.set_radius(portal.radius - int(delta), w)
                 right_zoom_prev = dist
         else:
             right_zoom_prev = None
@@ -354,7 +365,7 @@ while True:
     # ============================================================
     #  HUD  –  Bottom controls bar
     # ============================================================
-    ctrl_text = "[C] Cycle Theme    [H] Toggle Hand    [B] Recapture BG    [S] Screenshot    [Q] Quit    |    Right hand zoom in / Left hand zoom out"
+    ctrl_text = "[C] Cycle Theme    [H] Toggle Hand    [B] Recapture BG    [S] Screenshot    [Q] Quit    |    Pinch to zoom in / Open hand to zoom out"
     (tw_c, th_c), _ = cv2.getTextSize(ctrl_text, cv2.FONT_HERSHEY_SIMPLEX, fscale_S, fth_S)
 
     bar_pad = int(h * 0.015)
